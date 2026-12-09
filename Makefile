@@ -24,7 +24,7 @@ $(BUILD):
 $(S7_OBJ): vendor/s7.c vendor/s7.h | $(BUILD)
 	$(CC) $(S7FLAGS) -c vendor/s7.c -o $(S7_OBJ)
 
-$(BUILD)/%.o: src/%.c src/gl_renderer.h vendor/s7.h | $(BUILD)
+$(BUILD)/%.o: src/%.c src/gl_renderer.h src/opengl.h vendor/s7.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(TARGET): $(APP_OBJS) $(S7_OBJ)
