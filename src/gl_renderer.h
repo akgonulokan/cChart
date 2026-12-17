@@ -32,6 +32,11 @@ typedef struct {
 
     const char *gpu_renderer;
     const char *gl_version;
+
+    uint32_t frame_draw_calls;
+    uint32_t frame_vertices;
+    uint32_t last_draw_calls;
+    uint32_t last_vertices;
 } GLRenderer;
 
 bool  gl_renderer_init(GLRenderer *r, HWND hwnd, int font_px_height);
@@ -41,6 +46,7 @@ void  gl_renderer_resize(GLRenderer *r, int width, int height);
 void  gl_begin_frame(GLRenderer *r, uint32_t clear_rgba);
 void  gl_flush(GLRenderer *r);
 void  gl_end_frame(GLRenderer *r);
+void  gl_swap_buffers(GLRenderer *r);
 
 void  gl_draw_rect(GLRenderer *r, float x, float y, float w, float h, uint32_t rgba);
 void  gl_draw_rect_outline(GLRenderer *r, float x, float y, float w, float h, float thickness, uint32_t rgba);

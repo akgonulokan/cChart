@@ -24,10 +24,13 @@ typedef struct {
     int         mouse_y;
     bool        mouse_in_window;
 
-    char        s7_info[160];
-    double      s7_sma_test;
-    double      fps;
-    double      frame_ms;
+    LARGE_INTEGER qpc_freq;
+    char          s7_info[160];
+    double        s7_sma_test;
+    double        fps;
+    double        frame_ms;
+    double        cpu_ms;
+    double        last_cpu_ms;
 } AppState;
 
 typedef BOOL (WINAPI *PFN_SetProcessDpiAwarenessContext)(HANDLE);
@@ -64,6 +67,9 @@ static void render_dashboard_frame(AppState *app) {
     const float w = (float)r->width;
     const float h = (float)r->height;
 
+    LARGE_INTEGER t0, t1;
+    QueryPerformanceCounter(&t0);
+
     gl_begin_frame(r, RGBA(13, 17, 23, 255));
 
     const float top_h = r->font_line_height + 16.0f;
@@ -73,8 +79,8 @@ static void render_dashboard_frame(AppState *app) {
     char header[256];
     snprintf(
         header, sizeof(header),
-        "cChart  |  %dx%d  |  %.1f FPS (%.2f ms)",
-        r->width, r->height, app->fps, app->frame_ms
+        "cChart  |  %dx%d  |  %.1f FPS (%.2f ms)  |  CPU: %.3f ms  |  Draw Calls: %u  |  Vertices: %u",
+        r->width, r->height, app->fps, app->frame_ms, app->cpu_ms, r->last_draw_calls, r->last_vertices
     );
     gl_draw_text(r, 14.0f, 8.0f, header, RGBA(230, 237, 243, 255));
 
@@ -137,6 +143,14 @@ static void render_dashboard_frame(AppState *app) {
     }
 
     gl_end_frame(r);
+    QueryPerformanceCounter(&t1);
+    if (app->qpc_freq.QuadPart > 0) {
+        app->last_cpu_ms = ((double)(t1.QuadPart - t0.QuadPart) * 1000.0) / (double)app->qpc_freq.QuadPart;
+        if (app->cpu_ms <= 0.0) {
+            app->cpu_ms = app->last_cpu_ms;
+        }
+    }
+    gl_swap_buffers(r);
 }
 
 static LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
@@ -224,6 +238,7 @@ int main(int argc, char **argv) {
 
     AppState app;
     memset(&app, 0, sizeof(app));
+    QueryPerformanceFrequency(&app.qpc_freq);
 
     if (!init_s7_bridge_check(&app)) {
         fprintf(stderr, "s7_init failed\n");
@@ -272,13 +287,13 @@ int main(int argc, char **argv) {
     ShowWindow(app.hwnd, self_test ? SW_SHOWNOACTIVATE : SW_SHOW);
     UpdateWindow(app.hwnd);
 
-    LARGE_INTEGER freq, prev_counter;
-    QueryPerformanceFrequency(&freq);
+    LARGE_INTEGER prev_counter;
     QueryPerformanceCounter(&prev_counter);
 
-    int frame_counter = 0;
-    double accum_sec  = 0.0;
-    int test_frames   = 0;
+    int frame_counter   = 0;
+    double accum_sec    = 0.0;
+    double accum_cpu_ms = 0.0;
+    int test_frames     = 0;
 
     while (app.running) {
         MSG msg;
@@ -294,28 +309,33 @@ int main(int argc, char **argv) {
 
         LARGE_INTEGER now;
         QueryPerformanceCounter(&now);
-        double dt = (double)(now.QuadPart - prev_counter.QuadPart) / (double)freq.QuadPart;
+        double dt = (double)(now.QuadPart - prev_counter.QuadPart) / (double)app.qpc_freq.QuadPart;
         prev_counter = now;
 
-        app.frame_ms = dt * 1000.0;
-        accum_sec   += dt;
+        render_dashboard_frame(&app);
+
+        accum_sec    += dt;
+        accum_cpu_ms += app.last_cpu_ms;
         frame_counter++;
         if (accum_sec >= 0.25) {
             app.fps       = (double)frame_counter / accum_sec;
+            app.frame_ms  = (accum_sec * 1000.0) / (double)frame_counter;
+            app.cpu_ms    = accum_cpu_ms / (double)frame_counter;
             frame_counter = 0;
             accum_sec     = 0.0;
+            accum_cpu_ms  = 0.0;
         }
-
-        render_dashboard_frame(&app);
 
         if (self_test) {
             test_frames++;
             if (test_frames >= 5) {
                 printf("SELF_TEST_OK\n");
-                printf("  GPU : %s\n", app.gl.gpu_renderer ? app.gl.gpu_renderer : "N/A");
-                printf("  GL  : %s\n", app.gl.gl_version   ? app.gl.gl_version   : "N/A");
+                printf("  GPU  : %s\n", app.gl.gpu_renderer ? app.gl.gpu_renderer : "N/A");
+                printf("  GL   : %s\n", app.gl.gl_version   ? app.gl.gl_version   : "N/A");
                 printf("  %s\n", app.s7_info);
-                printf("  SMA5: %.2f\n", app.s7_sma_test);
+                printf("  SMA5 : %.2f\n", app.s7_sma_test);
+                printf("  Batch: %u draw call(s), %u vertices, CPU %.3f ms\n",
+                       app.gl.last_draw_calls, app.gl.last_vertices, app.last_cpu_ms);
                 DestroyWindow(app.hwnd);
             }
         }

@@ -460,12 +460,15 @@ void gl_flush(GLRenderer *r) {
     p_glBufferSubData(GL_ARRAY_BUFFER, 0, (GLsizeiptr)(g_vertex_count * sizeof(BatchVertex)), g_vertices);
 
     glDrawArrays(GL_TRIANGLES, 0, (GLsizei)g_vertex_count);
+    r->frame_draw_calls++;
+    r->frame_vertices += (uint32_t)g_vertex_count;
     g_vertex_count = 0;
 }
 
 void gl_begin_frame(GLRenderer *r, uint32_t clear_rgba) {
-    (void)r;
-    g_vertex_count = 0;
+    r->frame_draw_calls = 0;
+    r->frame_vertices   = 0;
+    g_vertex_count      = 0;
     float cr = (float)((clear_rgba >> 24) & 0xFF) / 255.0f;
     float cg = (float)((clear_rgba >> 16) & 0xFF) / 255.0f;
     float cb = (float)((clear_rgba >> 8)  & 0xFF) / 255.0f;
@@ -476,6 +479,11 @@ void gl_begin_frame(GLRenderer *r, uint32_t clear_rgba) {
 
 void gl_end_frame(GLRenderer *r) {
     gl_flush(r);
+    r->last_draw_calls = r->frame_draw_calls;
+    r->last_vertices   = r->frame_vertices;
+}
+
+void gl_swap_buffers(GLRenderer *r) {
     SwapBuffers(r->hdc);
 }
 
