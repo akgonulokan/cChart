@@ -73,7 +73,7 @@ static void render_dashboard_frame(AppState *app) {
     char header[256];
     snprintf(
         header, sizeof(header),
-        "PLATFORM  |  %dx%d  |  %.1f FPS (%.2f ms)",
+        "cChart  |  %dx%d  |  %.1f FPS (%.2f ms)",
         r->width, r->height, app->fps, app->frame_ms
     );
     gl_draw_text(r, 14.0f, 8.0f, header, RGBA(230, 237, 243, 255));
@@ -238,7 +238,7 @@ int main(int argc, char **argv) {
     wc.lpfnWndProc   = window_proc;
     wc.hInstance     = hinst;
     wc.hCursor       = LoadCursor(NULL, IDC_CROSS);
-    wc.lpszClassName = L"CryptoPlatformWndClass";
+    wc.lpszClassName = L"cChartWndClass";
 
     if (!RegisterClassExW(&wc)) {
         s7_free(app.s7);
@@ -248,7 +248,7 @@ int main(int argc, char **argv) {
     app.hwnd = CreateWindowExW(
         0,
         wc.lpszClassName,
-        L"Platform",
+        L"cChart",
         WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, CW_USEDEFAULT, 1280, 760,
         NULL, NULL, hinst, &app

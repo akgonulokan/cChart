@@ -6,7 +6,7 @@ ifeq ($(origin CC),default)
 CC := clang
 endif
 BUILD    := build
-TARGET   := $(BUILD)/platform.exe
+TARGET   := $(BUILD)/cchart.exe
 
 SANFLAGS := -fsanitize=address,undefined
 CFLAGS   := -std=c11 -Wall -Wextra -Wpedantic -O1 -g $(SANFLAGS) -Isrc -Ivendor -DUNICODE -D_UNICODE
