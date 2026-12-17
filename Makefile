@@ -1,6 +1,10 @@
-export PATH := C:/msys64/clang64/bin;$(PATH)
+CLANG_BIN     ?= C:/msys64/clang64/bin
+CLANG_BIN_WIN := $(subst /,\,$(CLANG_BIN))
+export PATH   := $(PATH);$(CLANG_BIN)
 
-CC       := C:/msys64/clang64/bin/clang.exe
+ifeq ($(origin CC),default)
+CC := clang
+endif
 BUILD    := build
 TARGET   := $(BUILD)/platform.exe
 
@@ -29,8 +33,8 @@ $(BUILD)/%.o: src/%.c src/gl_renderer.h src/opengl.h vendor/s7.h | $(BUILD)
 
 $(TARGET): $(APP_OBJS) $(S7_OBJ)
 	$(CC) $(LDFLAGS) $(APP_OBJS) $(S7_OBJ) -o $(TARGET) $(LDLIBS)
-	@copy /Y "C:\msys64\clang64\bin\libwinpthread-1.dll" "$(BUILD)\" >nul
-	@if not "$(SANFLAGS)"=="" copy /Y "C:\msys64\clang64\bin\libclang_rt.asan_dynamic-x86_64.dll" "$(BUILD)\" >nul
+	@copy /Y "$(CLANG_BIN_WIN)\libwinpthread-1.dll" "$(BUILD)\" >nul
+	@if not "$(SANFLAGS)"=="" copy /Y "$(CLANG_BIN_WIN)\libclang_rt.asan_dynamic-x86_64.dll" "$(BUILD)\" >nul
 
 release: SANFLAGS :=
 release: CFLAGS   := -std=c11 -Wall -Wextra -Wpedantic -O3 -Isrc -Ivendor -DUNICODE -D_UNICODE
