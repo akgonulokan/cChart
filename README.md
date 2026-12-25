@@ -1,6 +1,6 @@
 # cChart
 
-Experimental market charting and technical analysis tool in C11 for Windows, written from scratch as a learning project. It currently uses Win32, WGL, OpenGL 3.3 Core, GDI, and embedded [s7 Scheme](https://cm-gitlab.stanford.edu/bil/s7) without external UI or graphics libraries.
+Experimental market charting and technical analysis tool in C11 for Windows, built as a learning project. It currently uses Win32, WGL, OpenGL 3.3 Core, GDI, and embedded [s7 Scheme](https://cm-gitlab.stanford.edu/bil/s7) without external UI or graphics libraries.
 
 ## Design Notes
 
